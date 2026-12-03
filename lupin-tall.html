@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실시간 루팡 계산기</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--t);font:14px/1.5 system-ui,-apple-system,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;transition:background .2s,color .2s}
+.app{max-width:420px;margin:0 auto;padding:28px 20px 32px}
+.c{text-align:center}
+.mut{color:var(--m)}
+h2{font-size:20px;font-weight:700;margin:0 0 4px}
+h3{font-size:13px;font-weight:600;color:var(--a);margin:18px 0 6px}
+.money{font-size:34px;font-weight:700;color:var(--a);font-variant-numeric:tabular-nums;margin:4px 0 14px}
+.chip{display:inline-block;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;background:var(--s2);color:var(--m)}
+.chip.work{background:color-mix(in srgb,var(--a) 16%,transparent);color:var(--a)}
+.chip.lunch{background:color-mix(in srgb,var(--w) 16%,transparent);color:var(--w)}
+.card{background:var(--s);border-radius:12px;padding:6px 16px;margin-top:22px}
+.card.pad{padding:14px 16px;margin-top:0}
+.row{display:flex;justify-content:space-between;padding:8px 0}
+.row b{font-weight:600}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.btn{width:100%;border:0;border-radius:10px;padding:13px;font-size:15px;font-weight:600;background:var(--s2);color:var(--t)}
+.btn.pri{background:var(--a);color:var(--ink)}
+.btn.ghost{background:none;color:var(--m);font-size:13px;font-weight:400;padding:10px;margin-top:6px}
+.btn.danger{color:var(--d)}
+.seg,.tg{display:flex;gap:6px}
+.tg{display:grid;grid-template-columns:1fr 1fr}
+.seg button{flex:1;padding:10px 0;border:0;border-radius:8px;background:var(--s2);color:var(--m);font-weight:600}
+.seg button.on{background:var(--a);color:var(--ink)}
+.tg button{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 0;border:1px solid var(--b);border-radius:8px;background:var(--s2);color:var(--t);font-weight:600}
+.tg button.on{border-color:var(--a);box-shadow:0 0 0 1px var(--a)}
+.tg i{width:12px;height:12px;border-radius:50%;border:1px solid var(--b)}
+.arow,.tr{display:flex;align-items:center;gap:10px;margin-top:12px}
+.tr{margin-top:6px}
+.tr span:first-child{width:36px}
+input{background:var(--s2);color:var(--t);border:1px solid var(--b);border-radius:8px;padding:8px;font:inherit;font-size:16px;text-align:center;width:56px}
+input:focus{border-color:var(--a)}
+.hint{font-size:12px;color:var(--m);margin:12px 0 0}
+.err{font-size:13px;color:var(--d);min-height:20px;margin-top:8px}
+.two{display:flex;gap:10px;margin-top:10px}
+[hidden]{display:none!important}
+.go{margin-top:22px}
+[data-ly=tall] .app{padding:14px 12px 16px;max-width:none}
+[data-ly=tall] .money{font-size:24px;margin:2px 0 10px}
+[data-ly=tall] .chip{font-size:12px;padding:4px 10px}
+[data-ly=tall] .card{margin-top:12px;padding:4px 12px}
+[data-ly=tall] .card.pad{padding:10px 12px}
+[data-ly=tall] .row{padding:3px 0;font-size:12px}
+[data-ly=tall] .go{margin-top:12px;padding:9px;font-size:13px}
+[data-ly=tall] .btn.ghost{font-size:12px;padding:6px;margin-top:2px}
+[data-ly=tall] h2{font-size:17px}
+[data-ly=tall] .tr span:first-child{width:28px}
+[data-ly=tall] input{width:44px;padding:6px}
+[data-ly=wide] .app{max-width:none;padding:12px 16px}
+[data-ly=wide] #main{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+[data-ly=wide] #main .c{text-align:left}
+[data-ly=wide] .money{font-size:28px;margin:0 0 6px}
+[data-ly=wide] .chip{font-size:12px;padding:4px 10px}
+[data-ly=wide] .card{margin:0;display:flex;padding:6px;flex:1;min-width:260px;justify-content:space-around}
+[data-ly=wide] .row{flex-direction:column;padding:2px 10px;font-size:12px}
+[data-ly=wide] .go{width:auto;margin:0;padding:9px 18px;font-size:13px}
+[data-ly=wide] .btn.ghost{font-size:12px;padding:6px}
+[data-ly=wide] #set{max-width:420px;margin:0 auto}
+@media(max-width:560px){[data-ly=wide] .row:first-child{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<div id="main">
+<div class="c"><div class="mut">숨만 쉬어도 벌리는 돈</div><div class="money" id="money">0.00 원</div><span class="chip" id="chip">-</span></div>
+<div class="card">
+<div class="row"><span class="mut">적용 기준</span><b id="r1"></b></div>
+<div class="row"><span class="mut">근무 시간</span><b id="r2"></b></div>
+<div class="row"><span class="mut">무급 시간</span><b id="r3"></b></div>
+<div class="row"><span class="mut">하루 유급</span><b id="r4"></b></div>
+</div>
+<button class="btn go" onclick="openS()">설정</button>
+<div class="c"><button class="btn ghost" id="off" onclick="togOff()"></button></div>
+</div>
+
+<div id="set" hidden>
+<h2>설정</h2>
+<h3>급여 기준</h3>
+<div class="card pad"><div class="seg" id="wts"></div>
+<div class="arow"><span class="mut">금액</span><input id="amt" inputmode="numeric" style="flex:1;width:auto;text-align:right"><span class="mut">원</span></div></div>
+<h3>근무 시간</h3><div class="card pad" id="t1"></div>
+<h3>무급 시간 (점심)</h3><div class="card pad" id="t2"></div>
+<h3>테마 선택</h3><div class="card pad"><div class="tg" id="tb"></div></div>
+<h3>라이트/다크 모드</h3><div class="card pad"><div class="seg" id="mb"></div></div>
+<p class="hint">24시간제 · 분 0~59 · 자정 종료는 24:00 · 금액에 콤마 가능 · 월~금만 적립돼요. 급여 정보는 이 브라우저에만 저장돼요.</p>
+<div class="err" id="err"></div>
+<div class="two"><button class="btn" onclick="closeS(true)">취소</button><button class="btn pri" onclick="apply()">저장</button></div>
+<div class="c"><button class="btn ghost danger" onclick="rst(this)">누적 금액 초기화</button></div>
+</div>
+</div>
+
+<script>
+var PAL={
+mint:{n:'민트',
+dark:{bg:'#0F1115',s:'#171A21',s2:'#222732',t:'#F4F6FA',m:'#8B93A4',a:'#34D399',ink:'#06281C',b:'#2A3040'},
+light:{bg:'#F4F7F5',s:'#FFFFFF',s2:'#E8EEEB',t:'#14201B',m:'#5F6E67',a:'#0E9F6E',ink:'#FFFFFF',b:'#D8E1DC'}},
+indigo:{n:'인디고',
+dark:{bg:'#0E1020',s:'#171A30',s2:'#222645',t:'#EEF0FF',m:'#8A90B8',a:'#818CF8',ink:'#12143A',b:'#2C3158'},
+light:{bg:'#F4F5FF',s:'#FFFFFF',s2:'#E7E9FB',t:'#1A1D3A',m:'#62679A',a:'#4F46E5',ink:'#FFFFFF',b:'#D9DCF3'}},
+amber:{n:'앰버',
+dark:{bg:'#14110D',s:'#1D1913',s2:'#2A241B',t:'#F7F1E6',m:'#A0968A',a:'#F59E0B',ink:'#2A1A00',b:'#38302A'},
+light:{bg:'#FBF8F2',s:'#FFFFFF',s2:'#F1EBDD',t:'#2B2418',m:'#7A6F60',a:'#B45309',ink:'#FFFFFF',b:'#E6DDCB'}},
+notion:{n:'노션 네이티브',
+dark:{bg:'#191919',s:'#202020',s2:'#2B2B2B',t:'#EDEDED',m:'#9B9B9B',a:'#EDEDED',ink:'#191919',b:'#373737'},
+light:{bg:'#FFFFFF',s:'#F7F7F5',s2:'#EFEFED',t:'#37352F',m:'#787774',a:'#37352F',ink:'#FFFFFF',b:'#E9E9E7'}}
+};
+var EX={dark:{w:'#FBBF24',d:'#F87171'},light:{w:'#B45309',d:'#DC2626'}};
+var K='lupin_web_v1',DAY=86400,mem={};
+var D={wt:'시급',amt:10320,ws:540,we:1080,us:720,ue:780,banked:0,since:0,skip:'',theme:'mint',mode:'system'};
+var S={},T={},pwt='시급',rc=0;
+function g(i){return document.getElementById(i)}
+function ld(k){try{var v=localStorage.getItem(k);return v===null?mem[k]:v}catch(e){return mem[k]}}
+function sv(k,v){mem[k]=v;try{localStorage.setItem(k,v)}catch(e){}}
+function save(){sv(K,JSON.stringify(S))}
+
+function wl(s,e){return s<e?e-s:e+1440-s}
+function ov(a0,a1,b0,b1){return Math.max(0,Math.min(a1,b1)-Math.max(a0,b0))}
+function base(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/1000}
+function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function hm(t){return Math.floor(t/60)+':'+('0'+t%60).slice(-2)}
+function uo(a,b,bs,us,ue){var t=0,L=wl(us,ue)*60;for(var o=-1;o<=1;o++){var u=bs+o*DAY+us*60;t+=ov(a,b,u,u+L)}return t}
+function pmin(ws,we,us,ue){var a=ws*60,b=a+wl(ws,we)*60;return(b-a-uo(a,b,0,us,ue))/60}
+function isOff(d){var w=d.getDay();return w===0||w===6||iso(d)===S.skip}
+
+function paid(t0,t1){
+if(t1<=t0)return 0;
+var tot=0,d=new Date(t0*1000),n=0,last=new Date(t1*1000);
+d.setHours(0,0,0,0);d.setDate(d.getDate()-1);last.setHours(0,0,0,0);
+while(d<=last&&n<500){
+if(!isOff(d)){
+var bs=base(d),s0=bs+S.ws*60,s1=s0+wl(S.ws,S.we)*60,a=Math.max(s0,t0),b=Math.min(s1,t1);
+if(b>a)tot+=(b-a)-uo(a,b,bs,S.us,S.ue);
+}
+d.setDate(d.getDate()+1);n++;
+}
+return Math.max(tot,0);
+}
+function cls(ts){
+var d=new Date(ts*1000);d.setHours(0,0,0,0);d.setDate(d.getDate()-1);
+for(var i=0;i<2;i++){
+var bs=base(d),s0=bs+S.ws*60,s1=s0+wl(S.ws,S.we)*60;
+if(ts>=s0&&ts<s1){
+if(isOff(d))return'off';
+return uo(ts,ts+1,bs,S.us,S.ue)>0?'lunch':'work';
+}
+d.setDate(d.getDate()+1);
+}
+return'out';
+}
+function wps(){
+if(S.wt==='월급')return S.amt/(209*3600);
+if(S.wt==='일급'){var p=pmin(S.ws,S.we,S.us,S.ue)*60;return p>0?S.amt/p:0}
+return S.amt/3600;
+}
+function money(now){now=now||Date.now()/1000;return S.banked+paid(S.since,now)*wps()}
+
+function eff(){return T.mode==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):T.mode}
+function theme(){
+var m=eff(),c=PAL[T.theme][m],x=EX[m],r=document.documentElement.style,k;
+for(k in c)r.setProperty('--'+k,c[k]);
+for(k in x)r.setProperty('--'+k,x[k]);
+r.colorScheme=m;
+}
+function seg(id,items,cur,fn){
+var h='';
+items.forEach(function(x){h+='<button class="'+(x[0]===cur?'on':'')+'" onclick="'+fn+'(\''+x[0]+'\')">'+x[1]+'</button>'});
+g(id).innerHTML=h;
+}
+function tb(){
+var m=eff(),h='',k;
+for(k in PAL)h+='<button class="'+(k===T.theme?'on':'')+'" onclick="pt(\''+k+'\')"><i style="background:'+PAL[k][m].a+'"></i>'+PAL[k].n+'</button>';
+g('tb').innerHTML=h;
+}
+function mb(){seg('mb',[['system','시스템'],['light','라이트'],['dark','다크']],T.mode,'pm')}
+function wb(){seg('wts',[['시급','시급'],['일급','일급'],['월급','월급']],pwt,'pw')}
+function pt(k){T.theme=k;theme();tb()}
+function pm(v){T.mode=v;theme();mb();tb()}
+function pw(v){pwt=v;wb()}
+
+function trow(id,label){
+return'<div class="tr"><span class="mut">'+label+'</span><input id="'+id+'_h" inputmode="numeric" maxlength="2"><b>:</b><input id="'+id+'_m" inputmode="numeric" maxlength="2"></div>';
+}
+function setT(id,v){g(id+'_h').value=Math.floor(v/60);g(id+'_m').value=('0'+v%60).slice(-2)}
+function getWin(a,b){
+function n(i){var v=g(i).value.trim();return v===''?NaN:Number(v)}
+var sh=n(a+'_h'),sm=n(a+'_m'),eh=n(b+'_h'),em=n(b+'_m');
+var ok=[sh,sm,eh,em].every(Number.isInteger)&&sh>=0&&sh<=23&&sm>=0&&sm<=59&&eh>=0&&eh<=24&&em>=0&&em<=59&&!(eh===24&&em!==0);
+var s=sh*60+sm,e=eh*60+em;
+if(!ok||e===0||s===e)throw 0;
+return[s,e];
+}
+
+function ui(){
+g('r1').textContent=S.wt+' · '+S.amt.toLocaleString('ko-KR')+'원';
+g('r2').textContent=hm(S.ws)+' ~ '+hm(S.we);
+g('r3').textContent=hm(S.us)+' ~ '+hm(S.ue);
+g('r4').textContent=hm(Math.round(pmin(S.ws,S.we,S.us,S.ue)));
+g('off').textContent=S.skip===iso(new Date())?'오늘 쉬는 날 해제':'오늘 쉬는 날로 표시 (공휴일 등)';
+}
+function openS(){
+pwt=S.wt;T.theme=S.theme;T.mode=S.mode;
+g('amt').value=S.amt;
+setT('ws',S.ws);setT('we',S.we);setT('us',S.us);setT('ue',S.ue);
+g('err').textContent='';
+wb();mb();tb();
+g('main').hidden=true;g('set').hidden=false;
+}
+function closeS(revert){
+if(revert){T.theme=S.theme;T.mode=S.mode;theme()}
+g('set').hidden=true;g('main').hidden=false;
+}
+function apply(){
+try{
+var amt=parseInt(g('amt').value.replace(/[,원\s]/g,''),10);
+if(!(amt>0))throw 0;
+var w=getWin('ws','we'),u=getWin('us','ue');
+if(pmin(w[0],w[1],u[0],u[1])<=0)throw 0;
+var cur=money();
+S.wt=pwt;S.amt=amt;S.ws=w[0];S.we=w[1];S.us=u[0];S.ue=u[1];
+S.theme=T.theme;S.mode=T.mode;S.banked=cur;S.since=Date.now()/1000;
+save();ui();closeS(false);
+}catch(x){
+g('err').textContent='입력값을 확인해주세요. 금액은 1원 이상, 시는 0~24, 분은 0~59, 시작과 종료는 달라야 하고 무급이 근무 전체를 덮으면 안 돼요.';
+}
+}
+function togOff(){
+var now=Date.now()/1000,t=iso(new Date());
+S.banked=money(now);S.since=now;
+S.skip=S.skip===t?'':t;
+save();ui();tick();
+}
+function rst(b){
+if(!rc){rc=1;b.textContent='한 번 더 누르면 초기화';setTimeout(function(){rc=0;b.textContent='누적 금액 초기화'},3000);return}
+S.banked=0;S.since=Date.now()/1000;rc=0;b.textContent='누적 금액 초기화';save();tick();
+}
+function tick(){
+var now=Date.now()/1000,c=cls(now);
+g('money').textContent=money(now).toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2})+' 원';
+var txt={work:'● 근무 중 · 적립 중',lunch:'● 점심시간 · 무급',off:'● 휴무일 · 적립 없음',out:'● 근무 시간 외'}[c];
+if(g('chip').textContent!==txt)g('chip').textContent=txt;
+g('chip').className='chip '+(c==='work'||c==='lunch'?c:'');
+}
+
+function load(){
+S=Object.assign({},D);
+try{
+var o=JSON.parse(ld(K)||'{}');
+if(o&&typeof o==='object'){
+if(['시급','일급','월급'].indexOf(o.wt)>-1)S.wt=o.wt;
+if(Number.isInteger(o.amt)&&o.amt>0)S.amt=o.amt;
+function vw(s,e){return Number.isInteger(s)&&Number.isInteger(e)&&s>=0&&s<=1439&&e>=1&&e<=1440&&s!==e}
+if(vw(o.ws,o.we)){S.ws=o.ws;S.we=o.we}
+if(vw(o.us,o.ue)){S.us=o.us;S.ue=o.ue}
+if(typeof o.banked==='number'&&o.banked>=0)S.banked=o.banked;
+if(typeof o.since==='number'&&o.since>0)S.since=o.since;
+if(typeof o.skip==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(o.skip))S.skip=o.skip;
+if(PAL[o.theme])S.theme=o.theme;
+if(['system','light','dark'].indexOf(o.mode)>-1)S.mode=o.mode;
+}
+}catch(e){}
+if(pmin(S.ws,S.we,S.us,S.ue)<=0){S.ws=D.ws;S.we=D.we;S.us=D.us;S.ue=D.ue}
+if(!S.since){S.since=Date.now()/1000;save()}
+var q=new URLSearchParams(location.search);
+if(PAL[q.get('theme')])S.theme=q.get('theme');
+if(['system','light','dark'].indexOf(q.get('mode'))>-1)S.mode=q.get('mode');
+var ly=q.get('layout');
+document.documentElement.setAttribute('data-ly','tall');
+}
+
+load();
+g('t1').innerHTML=trow('ws','시작')+trow('we','종료');
+g('t2').innerHTML=trow('us','시작')+trow('ue','종료');
+T={theme:S.theme,mode:S.mode};
+theme();ui();tick();
+setInterval(tick,100);
+document.addEventListener('input',function(){g('err').textContent=''});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){if(T.mode==='system'){theme();if(!g('set').hidden)tb()}})}catch(e){}
+</script>
+</body>
+</html>
